@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>IRCTC-like Railway Booking - Demo</title>
+  <style>
+    :root{
+      --primary:#0b5ed7;
+      --accent:#ff6b6b;
+      --muted:#444;
+      font-family: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      min-height:100vh;
+      background:#ffffff;
+      color:#222;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:40px;
+      background-image: url('https://images.unsplash.com/photo-1505678261036-a3fcc5e884ee?auto=format&fit=crop&w=1600&q=60');
+      background-size:cover;
+      background-position:center;
+      background-attachment: fixed;
+    }
+    .overlay{
+      position:fixed;inset:0;background:rgba(255,255,255,0.6);backdrop-filter:blur(2px);pointer-events:none;
+    }
+    .card{
+      width:100%;max-width:1040px;background:rgba(255,255,255,0.9);border-radius:16px;padding:26px;box-shadow:0 10px 30px rgba(0,0,0,0.1);position:relative;overflow:hidden;border:1px solid #eee;
+      display:grid;grid-template-columns: 1fr 420px;gap:24px;
+    }
+    h1{margin:0 0 8px 0;font-size:20px;letter-spacing:0.2px}
+    p.lead{margin:0 0 18px 0;color:#555}
+
+    form .section{background:#fafafa;padding:14px;border-radius:12px;margin-bottom:14px;border:1px solid #ddd}
+    .row{display:flex;gap:12px}
+    .col{flex:1}
+    label{display:block;font-size:12px;color:#333;margin-bottom:6px}
+    input, select, textarea{width:100%;padding:10px 12px;border-radius:8px;background:#fff;border:1px solid #ccc;color:#222;font-size:14px}
+    input::placeholder{color:#999}
+    .small{font-size:12px;color:#666}
+    .btn{display:inline-flex;align-items:center;gap:8px;padding:10px 14px;border-radius:10px;border:none;cursor:pointer;background:linear-gradient(90deg,var(--primary),#0ea5d7);color:#fff;font-weight:600}
+    .btn.secondary{background:#f2f2f2;color:#333;border:1px solid #ccc}
+
+    .field-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+    .full{grid-column:1/-1}
+
+    .summary{padding:18px;border-radius:12px;background:#f9f9f9;height:100%;display:flex;flex-direction:column;justify-content:space-between;border:1px solid #ddd}
+    .train-card{background:#fff;padding:12px;border-radius:10px;border:1px solid #ddd;display:flex;gap:12px;align-items:center}
+    .train-thumb{width:86px;height:56px;border-radius:8px;background-image:url('https://images.unsplash.com/photo-1467269204594-9661b134dd2b?auto=format&fit=crop&w=800&q=60');background-size:cover;background-position:center}
+    .train-meta{flex:1}
+    .badge{display:inline-block;padding:6px 8px;border-radius:8px;background:#eee;font-size:12px}
+    .fare{font-size:20px;font-weight:700}
+
+    .passengers{margin-top:12px}
+    .passenger{display:flex;gap:8px;align-items:center;padding:8px;border-radius:8px;border:1px dashed #ccc;margin-bottom:8px;background:#fff}
+    .passenger .info{flex:1}
+
+    footer.note{font-size:12px;color:#555;text-align:center;margin-top:10px}
+
+    @media (max-width:980px){
+      .card{grid-template-columns:1fr;}
+    }
+    .inline{display:inline-flex;gap:8px;align-items:center}
+    .muted{color:#555}
+    .error{color:#d33;font-size:12px;margin-top:6px}
+  </style>
+</head>
+<body>
+  <div class="overlay" aria-hidden></div>
+  <div class="card" role="application">
+    <div>
+      <h1>Book Train Ticket</h1>
+      <p class="lead">Demo IRCTC-like booking form — all common fields included. (Design-focused — not connected to any API.)</p>
+
+      <form id="bookingForm" autocomplete="on">
+        <div class="section">
+          <div class="field-grid">
+            <div>
+              <label for="from">From</label>
+              <input id="from" name="from" placeholder="e.g., New Delhi (NDLS)" required>
+            </div>
+            <div>
+              <label for="to">To</label>
+              <input id="to" name="to" placeholder="e.g., Mumbai Central (BCT)" required>
+            </div>
+            <div>
+              <label for="journeyDate">Journey Date</label>
+              <input id="journeyDate" name="journeyDate" type="date" required>
+            </div>
+            <div>
+              <label for="quota">Quota</label>
+              <select id="quota" name="quota">
+                <option>General (GN)</option>
+                <option>Ladies (LD)</option>
+                <option>Senior Citizen (SS)</option>
+                <option>Tatkal (TQ)</option>
+              </select>
+            </div>
+            <div>
+              <label for="class">Class</label>
+              <select id="class" name="class">
+                <option>1A</option>
+                <option>2A</option>
+                <option>3A</option>
+                <option>SL</option>
+                <option>CC</option>
+                <option>2S</option>
+              </select>
+            </div>
+            <div>
+              <label for="train">Preferred Train (optional)</label>
+              <input id="train" name="train" placeholder="Train no. / name">
+            </div>
+            <div class="full">
+              <label for="boarding">Boarding Station</label>
+              <input id="boarding" name="boarding" placeholder="Auto-select nearest station or choose manually">
+            </div>
+          </div>
+        </div>
+
+        <div class="section">
+          <div class="inline" style="justify-content:space-between;align-items:center;">
+            <div>
+              <label class="small">Passenger Count</label>
+              <div class="inline">
+                <input id="pCount" type="number" min="1" max="6" value="1" style="width:72px">
+                <button type="button" class="btn secondary" id="addPassenger">+ Add Passenger</button>
+              </div>
+            </div>
+            <div>
+              <label class="small">Preference</label>
+              <select id="berthPref">
+                <option>Any</option>
+                <option>Lower</option>
+                <option>Middle</option>
+                <option>Upper</option>
+                <option>Side Lower</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="passengerList" class="passengers" aria-live="polite"></div>
+
+        </div>
+
+        <div class="section">
+          <div class="row">
+            <div class="col">
+              <label for="mobile">Mobile Number</label>
+              <input id="mobile" name="mobile" type="tel" placeholder="+91 98XXXXXXXX" required>
+            </div>
+            <div class="col">
+              <label for="email">Email (optional)</label>
+              <input id="email" name="email" type="email" placeholder="you@example.com">
+            </div>
+          </div>
+        </div>
+
+        <div class="section">
+          <label for="payment">Payment Method</label>
+          <div class="row">
+            <select id="payment" name="payment">
+              <option>Net Banking</option>
+              <option>UPI</option>
+              <option>Debit / Credit Card</option>
+              <option>Wallet</option>
+            </select>
+            <div style="flex:0 0 160px">
+              <button class="btn" type="submit">Continue to Pay</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="section full">
+          <label for="remarks">Remarks / Train Preferences</label>
+          <textarea id="remarks" rows="3" placeholder="Any additional information (food preference, disability assistance, etc.)"></textarea>
+        </div>
+      </form>
+
+      <p class="note">This is a front-end demo. No live bookings are made. Replace images/URLs with your assets when deploying.</p>
+    </div>
+
+    <aside>
+      <div class="summary">
+        <div>
+          <div class="train-card">
+            <div class="train-thumb" aria-hidden></div>
+            <div class="train-meta">
+              <div style="display:flex;justify-content:space-between;align-items:center"><strong id="selectedTrain">No train selected</strong><span class="badge" id="selectedClass">Class: 3A</span></div>
+              <div class="small muted" id="routeText">From — To</div>
+              <div style="margin-top:8px"><span class="fare" id="fare">₹ —</span> <span class="small muted">(estimated)</span></div>
+            </div>
+          </div>
+
+          <div style="margin-top:12px;display:flex;justify-content:space-between;align-items:center">
+            <div class="small muted">Journey Date</div>
+            <div id="sumDate">—</div>
+          </div>
+
+          <div id="summaryPassengers" style="margin-top:12px"></div>
+        </div>
+
+        <div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+            <div class="small muted">Total fare estimate</div>
+            <div style="font-size:18px;font-weight:700" id="totalFare">₹0</div>
+          </div>
+          <div style="display:flex;gap:8px">
+            <button class="btn" id="previewBtn">Preview PNR</button>
+            <button class="btn secondary" id="resetBtn">Reset</button>
+          </div>
+        </div>
+
+      </div>
+    </aside>
+  </div>
+
+  <script>
+    const passengerTemplate = (idx)=>{
+      return `
+        <div class="passenger" data-idx="${idx}">
+          <div style="width:44px;height:44px;border-radius:44px;background:linear-gradient(180deg,var(--primary),#0ea5d7);display:flex;align-items:center;justify-content:center;font-weight:700;color:#fff">${idx+1}</div>
+          <div class="info">
+            <div style="display:flex;gap:8px;align-items:center">
+              <input placeholder="Name" class="pname" required>
+              <select class="page" style="width:84px">
+                ${Array.from({length:120},(_,i)=>`<option value="${i+1}">${i+1}</option>`).join('')}
+              </select>
+              <select class="pgender" style="width:96px">
+                <option>Male</option>
+                <option>Female</option>
+                <option>Other</option>
+              </select>
+            </div>
+            <div class="small muted" style="margin-top:6px">Berth preference: <select class="pberth"><option>Any</option><option>Lower</option><option>Middle</option><option>Upper</option></select></div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:6px">
+            <button class="btn secondary removeP" type="button">Remove</button>
+          </div>
+        </div>
+      `
+    }
+
+    const passengerList = document.getElementById('passengerList');
+    const pCount = document.getElementById('pCount');
+    const addPassenger = document.getElementById('addPassenger');
+    const bookingForm = document.getElementById('bookingForm');
+    const fareEl = document.getElementById('fare');
+    const totalFareEl = document.getElementById('totalFare');
+    const summaryPassengers = document.getElementById('summaryPassengers');
+    const selectedClass = document.getElementById('selectedClass');
+    const routeText = document.getElementById('routeText');
+    const sumDate = document.getElementById('sumDate');
+
+    function renderPassengers(n){
+      passengerList.innerHTML = '';
+      for(let i=0;i<n;i++){
+        passengerList.insertAdjacentHTML('beforeend', passengerTemplate(i));
+      }
+      attachRemoveHandlers();
+      updateSummary();
+    }
+
+    function attachRemoveHandlers(){
+      document.querySelectorAll('.removeP').forEach(btn=>{
+        btn.onclick = (e)=>{
+          const p = e.target.closest('.passenger');
+          p.remove();
+          syncCountWithDOM();
+          updateSummary();
+        }
+      })
+    }
+
+    function syncCountWithDOM(){
+      const cnt = passengerList.querySelectorAll('.passenger').length;
+      pCount.value = cnt;
+    }
+
+    pCount.addEventListener('change', ()=>{
+      let n = parseInt(pCount.value) || 1;
+      if(n<1) n=1; if(n>6) n=6; pCount.value = n; renderPassengers(n);
+    })
+
+    addPassenger.addEventListener('click', ()=>{
+      const cnt = passengerList.querySelectorAll('.passenger').length;
+      if(cnt>=6){ alert('Maximum 6 passengers in demo'); return; }
+      renderPassengers(cnt+1);
+    })
+
+    function estimateFare(){
+      const cls = document.getElementById('class').value;
+      const base = { '1A':2400,'2A':1700,'3A':1200,'SL':400,'CC':700,'2S':150 }[cls] || 800;
+      const pax = passengerList.querySelectorAll('.passenger').length || 1;
+      const total = base * pax;
+      return {per:base, total};
+    }
+
+    function updateSummary(){
+      const from = document.getElementById('from').value || 'From';
+      const to = document.getElementById('to').value || 'To';
+      const date = document.getElementById('journeyDate').value || '—';
+      routeText.textContent = `${from} → ${to}`;
+      sumDate.textContent = date;
+      selectedClass.textContent = 'Class: ' + document.getElementById('class').value;
+
+      const est = estimateFare();
+      fareEl.textContent = '₹' + est.per;
+      totalFareEl.textContent = '₹' + est.total;
+
+      const ps = Array.from(passengerList.querySelectorAll('.passenger')).map((p,i)=>{
+        const name = p.querySelector('.pname').value || ('Passenger ' + (i+1));
+        const age = p.querySelector('.page').value;
+        const gender = p.querySelector('.pgender').value;
+        return `<div style="display:flex;justify-content:space-between;padding:8px;background:#fff;border-radius:6px;margin-bottom:6px;border:1px solid #ddd"><div><strong>${name}</strong><div class='small muted'>${age} yrs • ${gender}</div></div><div class='small muted'>₹${est.per}</div></div>`
+      }).join('');
+      summaryPassengers.innerHTML = ps || '<div class="small muted">No passengers added</div>';
+    }
+
+    bookingForm.addEventListener('input', ()=>{
+      updateSummary();
+    })
+
+    bookingForm.addEventListener('submit', (e)=>{
+      e.preventDefault();
+      const mobile = document.getElementById('mobile').value.trim();
+      if(!/^\+?[0-9\s-]{7,15}$/.test(mobile)){
+        alert('Please enter a valid mobile number');
+        return;
+      }
+      const data = new FormData(bookingForm);
+      const passengers = Array.from(passengerList.querySelectorAll('.
